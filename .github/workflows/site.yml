@@ -1,0 +1,60 @@
+name: Validar e publicar o site
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Preparar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Instalar navegador de teste
+        run: npx playwright install --with-deps chromium
+      - name: Rodar testes
+        run: npm test
+
+  publicar:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: publicacao-cloudflare
+      cancel-in-progress: false
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Preparar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "26"
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci
+      - name: Publicar no Cloudflare Workers
+        shell: bash
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          atual=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$atual" != "$GITHUB_SHA" ]]; then
+            echo "A main já tem outro commit. A publicação fica com a execução mais recente."
+            exit 0
+          fi
+          npm run deploy
