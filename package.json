@@ -1,0 +1,18 @@
+{
+  "name": "personal-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --port 8787",
+    "test": "node --check public/script.js && playwright test",
+    "audit": "node tests/lighthouse.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.9.1",
+    "playwright": "1.66.1",
+    "wrangler": "4.177.0"
+  }
+}
