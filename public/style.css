@@ -43,4 +43,10 @@ body {
   .menu:not([hidden]) + #nav:not(.aberto) {
     display: none;
   }
+
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #c2410c;
+  outline-offset: 3px;
 }
